@@ -51,7 +51,9 @@ import {
   PHOTO_SATURDAY_DAYS_JSON,
   PHOTO_SATURDAY_ONLY_CODES,
   PHOTO_KITCHEN_STATION_CODES,
+  RETIRED_PHOTO_CODES,
   isKitchenPhotoStationCode,
+  isRetiredPhotoCode,
   photoBoardSection,
   PHOTO_SATURDAY_WEEKDAY,
   PHOTO_WINDOW_HANDOFF_MINUTES,
@@ -111,6 +113,12 @@ import {
   parseQcFormTemplate,
 } from '../src/lib/qc-form-templates';
 import { employeeEligibleForDefaultPhotoOps } from '../src/lib/photo-eligibility';
+import {
+  PHOTO_REJECT_NO_REASON,
+  photoRejectReasonForDisplay,
+  photoRejectReasonForNotify,
+  storedPhotoRejectNote,
+} from '../src/lib/photo-reject-reason';
 import { formatPhotoCountdown, listUpcomingPhotoWindows, nextPhotoWave } from '../src/lib/photo-upcoming';
 import {
   BRANCH_PHOTO_CLAIMED,
@@ -340,11 +348,12 @@ assert.match(fs.readFileSync(path.join(root, 'src/locales/en.ts'), 'utf8'), /kit
 assert.match(fs.readFileSync(path.join(root, 'src/locales/ar.ts'), 'utf8'), /branchClaimed/);
 assert.match(fs.readFileSync(path.join(root, 'src/locales/ar.ts'), 'utf8'), /kitchenTag/);
 assert.match(fs.readFileSync(path.join(root, 'src/lib/photo-reminders.ts'), 'utf8'), /employeeAssignedType/);
-assert.deepEqual([...PHOTO_REMINDER_DAY_SLOTS], ['08:00', '12:00', '16:00']);
-assert.deepEqual([...PHOTO_REMINDER_LATE_SLOTS], ['08:00', '12:00', '16:00', '20:00', '00:00']);
+assert.deepEqual([...PHOTO_REMINDER_DAY_SLOTS], ['08:00', '15:00']);
+assert.deepEqual([...PHOTO_REMINDER_LATE_SLOTS], ['08:00', '18:00', '01:00']);
 assert.equal(isLatePhotoReminderBranch('MEU Branch'), false);
 assert.equal(isLatePhotoReminderBranch('HU Branch'), false);
 assert.equal(isLatePhotoReminderBranch('Airport Street Branch'), true);
+assert.equal(isLatePhotoReminderBranch('Luminous'), true);
 assert.equal(isLatePhotoReminderBranch('Cloud Kitchen Branch'), true);
 assert.deepEqual([...photoReminderSlotsForBranch('MEU Branch')], [...PHOTO_REMINDER_DAY_SLOTS]);
 assert.deepEqual([...photoReminderSlotsForBranch('Airport Street Branch')], [...PHOTO_REMINDER_LATE_SLOTS]);
@@ -385,21 +394,21 @@ assert.match(fs.readFileSync(path.join(root, 'src/locales/ar.ts'), 'utf8'), /win
 {
   const eight = photoInstantInZone('2026-11-19', '08:00');
   const noon = photoInstantInZone('2026-11-19', '12:00');
-  const four = photoInstantInZone('2026-11-19', '16:00');
-  const eightPm = photoInstantInZone('2026-11-19', '20:00');
-  const midnight = photoInstantInZone('2026-11-20', '00:00');
+  const threePm = photoInstantInZone('2026-11-19', '15:00');
+  const sixPm = photoInstantInZone('2026-11-19', '18:00');
+  const oneAm = photoInstantInZone('2026-11-20', '01:00');
   assert.equal(latestDuePhotoReminderSlot(eight, 'MEU Branch')?.hm, '08:00');
   assert.equal(shouldSendActivePhotoReminder(null, eight, 'MEU Branch'), true);
   assert.equal(shouldSendActivePhotoReminder(eight, new Date(eight.getTime() + 60_000), 'MEU Branch'), false);
-  assert.equal(shouldSendActivePhotoReminder(eight, noon, 'MEU Branch'), true);
-  assert.equal(shouldSendActivePhotoReminder(noon, four, 'HU Branch'), true);
-  assert.equal(shouldSendActivePhotoReminder(four, eightPm, 'MEU Branch'), false);
-  assert.equal(shouldSendActivePhotoReminder(four, eightPm, 'Airport Street Branch'), true);
-  assert.equal(shouldSendActivePhotoReminder(eightPm, midnight, 'Airport Street Branch'), true);
-  assert.equal(shouldSendActivePhotoReminder(eightPm, midnight, 'HU Branch'), false);
-  assert.equal(shouldSendActivePhotoReminder(four, midnight, 'Cloud Kitchen Branch'), true);
+  assert.equal(shouldSendActivePhotoReminder(eight, noon, 'MEU Branch'), false);
+  assert.equal(shouldSendActivePhotoReminder(eight, threePm, 'HU Branch'), true);
+  assert.equal(shouldSendActivePhotoReminder(threePm, sixPm, 'MEU Branch'), false);
+  assert.equal(shouldSendActivePhotoReminder(eight, sixPm, 'Airport Street Branch'), true);
+  assert.equal(shouldSendActivePhotoReminder(sixPm, oneAm, 'Airport Street Branch'), true);
+  assert.equal(shouldSendActivePhotoReminder(threePm, oneAm, 'HU Branch'), false);
+  assert.equal(shouldSendActivePhotoReminder(sixPm, oneAm, 'Cloud Kitchen Branch'), true);
 }
-assert.equal(PHOTO_REMINDER_PUSH_TTL_SEC, 16 * 60 * 60 - 10 * 60);
+assert.equal(PHOTO_REMINDER_PUSH_TTL_SEC, 18 * 60 * 60 - 10 * 60);
 assert.equal(latestPhotoReminderAt([null, new Date('2026-10-13T10:00:00Z'), new Date('2026-10-13T10:20:00Z')])?.toISOString(), '2026-10-13T10:20:00.000Z');
 assert.equal(latestPhotoReminderAt([null, null]), null);
 assert.match(fs.readFileSync(path.join(root, 'src/lib/photo-reminders.ts'), 'utf8'), /dashboard\/photo\?task=/);
@@ -426,7 +435,8 @@ assert.match(fs.readFileSync(path.join(root, 'src/components/in-app/InAppNotific
 assert.match(fs.readFileSync(path.join(root, 'src/lib/rate-limit-edge.ts'), 'utf8'), /max: 900/);
 assert.match(fs.readFileSync(path.join(root, 'src/app/dashboard/layout.tsx'), 'utf8'), /PhotoTaskReminderPulse/);
 assert.match(fs.readFileSync(path.join(root, 'src/components/PushForegroundBridge.tsx'), 'utf8'), /reminderAt/);
-assert.match(fs.readFileSync(path.join(root, 'src/locales/en.ts'), 'utf8'), /8am, 12pm and 4pm/);
+assert.match(fs.readFileSync(path.join(root, 'src/locales/en.ts'), 'utf8'), /8am and 3pm/);
+assert.match(fs.readFileSync(path.join(root, 'src/locales/en.ts'), 'utf8'), /8am, 6pm and 1am/);
 assert.match(fs.readFileSync(path.join(root, 'src/app/dashboard/ai/page.tsx'), 'utf8'), /redirect\('\/dashboard'\)/);
 assert.match(fs.readFileSync(path.join(root, 'src/lib/ai-provider.ts'), 'utf8'), /extractChatContent/);
 assert.match(fs.readFileSync(path.join(root, 'src/lib/ai-provider.ts'), 'utf8'), /max_tokens: 1600/);
@@ -515,6 +525,9 @@ assert.equal(photoBoardSection('fryer_cleanliness'), 'kitchen');
 assert.equal(photoBoardSection('branch_cleanliness_360'), 'branch');
 assert.equal(photoBoardSection('coffee_machine_calibration'), 'machines');
 assert.equal(photoBoardSection('espresso_machine_cleaning'), 'machines');
+assert.equal(isRetiredPhotoCode('espresso_temperature'), true);
+assert.equal(isRetiredPhotoCode('espresso_shot_weight'), false);
+assert.deepEqual([...RETIRED_PHOTO_CODES], ['espresso_temperature']);
 assert.equal(photoScheduleDaysJson('grill_temperature_check'), '[0,1,2,3,4,5,6]');
 assert.equal(photoScheduleDaysJson('holding_cabinet_cleanliness'), '[0,1,2,3,4,5,6]');
 assert.equal(photoScheduleDaysJson('ventilation_extractor_cleaning'), '[0,1,2,3,4,5,6]');
@@ -531,7 +544,19 @@ assert.equal(photoScheduleDaysJson('ventilation_extractor_cleaning'), '[0,1,2,3,
   assert.doesNotMatch(mig28, /DELETE FROM "Employee"/);
   assert.doesNotMatch(mig28.toUpperCase(), /DROP TABLE/);
 }
+{
+  const mig29 = fs.readFileSync(path.join(root, 'prisma/migrations/0029_retire_espresso_temperature.sql'), 'utf8');
+  assert.match(mig29, /espresso_temperature/);
+  assert.match(mig29, /retired_photo_type/);
+  assert.match(mig29, /DELETE FROM "PhotoCheckEmployeeType"/);
+  assert.doesNotMatch(mig29, /DELETE FROM "Employee"/);
+  assert.doesNotMatch(mig29.toUpperCase(), /DROP TABLE/);
+}
 assert.match(fs.readFileSync(path.join(root, 'src/lib/photo-ops-program.ts'), 'utf8'), /assignMissingApprovedTypesToPhotoStaff/);
+assert.match(fs.readFileSync(path.join(root, 'src/lib/photo-ops-program.ts'), 'utf8'), /retireRetiredPhotoTypes/);
+assert.match(fs.readFileSync(path.join(root, 'src/lib/photo-ops-program.ts'), 'utf8'), /RETIRED_PHOTO_CODES/);
+assert.match(fs.readFileSync(path.join(root, 'src/app/api/photo-ops/types/route.ts'), 'utf8'), /isRetiredPhotoCode/);
+assert.match(fs.readFileSync(path.join(root, 'scripts/apply-production-qc-migrations.ts'), 'utf8'), /0029_retire_espresso_temperature/);
 assert.equal(
   employeeEligibleForDefaultPhotoOps({ status: 'active', role: 'manager', employmentType: 'full_time' }),
   true
@@ -744,12 +769,16 @@ assert.match(swipe, /decidingRef/);
 assert.match(swipe, /stopPropagation/);
 assert.match(swipe, /Already reviewed|409/);
 assert.match(swipe, /openPhoto/);
+assert.match(swipe, /askReject/);
+assert.match(swipe, /rejectReasonTitle/);
 assert.doesNotMatch(swipe, /location\.assign/);
 
 const reviewSrc = fs.readFileSync(path.join(root, 'src/app/api/photo-checks/[id]/review/route.ts'), 'utf8');
 assert.match(reviewSrc, /requirePhotoQcReviewer/);
 assert.match(reviewSrc, /status: 'pending_qc'/);
 assert.match(reviewSrc, /Already reviewed/);
+assert.match(reviewSrc, /photo_check_rejected/);
+assert.match(reviewSrc, /runSubmitSideEffects\('photo-reject-notify'/);
 assert.doesNotMatch(reviewSrc, /dataScopeForRole/);
 
 const reports = fs.readFileSync(path.join(root, 'src/app/api/qc-reports/route.ts'), 'utf8');
@@ -1199,6 +1228,16 @@ assert.match(fs.readFileSync(path.join(root, 'src/app/api/employees/[id]/route.t
 assert.match(fs.readFileSync(path.join(root, 'public/push-navigation-sw.js'), 'utf8'), /qc_field_report/);
 assert.match(fs.readFileSync(path.join(root, 'public/push-navigation-sw.js'), 'utf8'), /qc_complaint/);
 assert.match(fs.readFileSync(path.join(root, 'public/push-navigation-sw.js'), 'utf8'), /photo_check_review/);
+assert.match(fs.readFileSync(path.join(root, 'public/push-navigation-sw.js'), 'utf8'), /photo_check_rejected/);
+assert.equal(resolvePushNavigationUrl({ type: 'photo_check_rejected', submissionId: 'sub_9' }), '/dashboard/photo');
+assert.equal(storedPhotoRejectNote('  blurry  '), 'blurry');
+assert.equal(storedPhotoRejectNote('   '), null);
+assert.equal(photoRejectReasonForNotify(null), PHOTO_REJECT_NO_REASON);
+assert.equal(photoRejectReasonForNotify('hood dirty'), 'hood dirty');
+assert.equal(photoRejectReasonForDisplay('rejected', null, 'no reason provided'), 'no reason provided');
+assert.equal(photoRejectReasonForDisplay('approved', 'x', 'no reason provided'), null);
+assert.match(fs.readFileSync(path.join(root, 'src/components/photo-check/PhotoArchivePanel.tsx'), 'utf8'), /photoRejectReasonForDisplay/);
+assert.match(fs.readFileSync(path.join(root, 'src/locales/en.ts'), 'utf8'), /no reason provided/);
 assert.match(fs.readFileSync(path.join(root, 'src/app/api/qc-reports/route.ts'), 'utf8'), /CUSTOMER_COMPLAINT_KIND/);
 assert.match(fs.readFileSync(path.join(root, 'src/app/api/qc-reports/route.ts'), 'utf8'), /postComplaint/);
 assert.match(fs.readFileSync(path.join(root, 'src/components/qc/QcComplaintForm.tsx'), 'utf8'), /QcNotifyPicker/);

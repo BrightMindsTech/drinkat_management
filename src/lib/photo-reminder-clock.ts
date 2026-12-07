@@ -1,14 +1,20 @@
 import { DEFAULT_APP_TIMEZONE } from '@/lib/shifts';
 import { photoInstantInZone, photoPeriodKey, shiftPhotoPeriodKey } from '@/lib/photo-time';
 
-/** MEU / HU (and any other daytime branch): 8am, 12pm, 4pm Asia/Amman. */
-export const PHOTO_REMINDER_DAY_SLOTS = ['08:00', '12:00', '16:00'] as const;
-/** Airport Street + Cloud Kitchen: same, plus 8pm and midnight. */
-export const PHOTO_REMINDER_LATE_SLOTS = ['08:00', '12:00', '16:00', '20:00', '00:00'] as const;
+/** East / Hashmiyeh (MEU, HU): 8am and 3pm Asia/Amman. */
+export const PHOTO_REMINDER_DAY_SLOTS = ['08:00', '15:00'] as const;
+/** Luminous (Airport) + Cloud Kitchen: 8am, 6pm, 1am Asia/Amman. */
+export const PHOTO_REMINDER_LATE_SLOTS = ['08:00', '18:00', '01:00'] as const;
 
 export function isLatePhotoReminderBranch(branchName: string | null | undefined): boolean {
   const n = (branchName ?? '').toLowerCase();
-  return n.includes('airport') || n.includes('cloud kitchen');
+  return (
+    n.includes('airport') ||
+    n.includes('luminous') ||
+    n.includes('cloud kitchen') ||
+    n.includes('لومينوس') ||
+    n.includes('كلاود')
+  );
 }
 
 export function photoReminderSlotsForBranch(branchName: string | null | undefined): readonly string[] {

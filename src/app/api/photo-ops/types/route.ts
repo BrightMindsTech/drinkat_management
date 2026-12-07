@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isRetiredPhotoCode } from '@/lib/photo-official-windows';
 import { requirePhotoOpsAdmin, requireCapability } from '@/lib/session';
 import { withApiErrors } from '@/lib/api-route-error';
 import { z } from 'zod';
@@ -28,6 +29,9 @@ export const PATCH = withApiErrors(async function PATCH(req: NextRequest) {
   const { id, ...data } = parsed.data;
   if (data.active === true) {
     const existing = await prisma.photoCheckType.findUnique({ where: { id } });
+    if (existing && isRetiredPhotoCode(existing.code)) {
+      return Response.json({ error: 'This photo task was removed and cannot be turned back on' }, { status: 400 });
+    }
     if (existing?.provisional) {
       return Response.json({ error: 'Provisional types stay inactive until the Owner confirms the title' }, { status: 400 });
     }

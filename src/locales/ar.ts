@@ -1240,7 +1240,8 @@ export const ar: LocaleMessages = {
     sectionBranch: 'الفرع',
     sectionMachines: 'المعدات',
     reminderTitle: 'ما زال فحص الصورة مطلوباً',
-    reminderBody: 'التقط صورة الجودة الآن. التذكير الساعة 8 صباحاً و12 ظهراً و4 عصراً بتوقيت الأردن (المطار والمطبخ السحابي أيضاً 8 مساءً ومنتصف الليل).',
+    reminderBody:
+      'التقط صورة الجودة الآن. الشرق والهاشمية: 8 صباحاً و3 عصراً. لومينوس والكلاود كتشن: 8 صباحاً و6 مساءً و1 ليلاً بتوقيت الأردن.',
     completed: 'مكتمل',
     dueNow: 'مستحق الآن',
     upcoming: 'قادم',
@@ -1280,6 +1281,9 @@ export const ar: LocaleMessages = {
     swipeHint: 'اسحب يميناً للقبول ويساراً للرفض — أو استخدم الأزرار. استخدم النقاط لرؤية كل صور هذا الإرسال.',
     photoIndex: 'صورة {n} من {total}',
     aiAdvice: 'اقتراح الذكاء (الجودة تقرر)',
+    rejectReasonTitle: 'السبب؟',
+    rejectReasonPh: 'اختياري — سبب رفض هذه الصورة',
+    rejectNoReason: 'لم يُذكر سبب',
   },
   status: {
     pending: 'قيد الانتظار',

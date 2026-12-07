@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { CredentialedUploadImg, useUploadPhotoViewer } from '@/components/UploadPhotoViewer';
+import { AppModal } from '@/components/AppModal';
 import { parseCriteriaJson } from '@/lib/photo-score';
+import { PHOTO_REJECT_NOTE_MAX } from '@/lib/photo-reject-reason';
 
 function CriteriaList({ raw, defsJson, locale }: { raw: string; defsJson?: string | null; locale: string }) {
   try {
@@ -53,6 +55,8 @@ export function PhotoSwipeReview() {
   const [busy, setBusy] = useState(false);
   const [dx, setDx] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
   const startX = useRef<number | null>(null);
   const dxRef = useRef(0);
   const decidingRef = useRef(false);
@@ -96,17 +100,27 @@ export function PhotoSwipeReview() {
     setPhotoIndex(0);
   }, [current?.id]);
 
-  async function decide(decision: 'approved' | 'rejected') {
+  function askReject() {
+    if (!current || busy || decidingRef.current) return;
+    setDx(0);
+    dxRef.current = 0;
+    startX.current = null;
+    setRejectReason('');
+    setRejectOpen(true);
+  }
+
+  async function decide(decision: 'approved' | 'rejected', note?: string) {
     if (!current || busy || decidingRef.current) return;
     decidingRef.current = true;
     setBusy(true);
+    setRejectOpen(false);
     setDx(decision === 'approved' ? 420 : -420);
     try {
       const res = await fetch(`/api/photo-checks/${current.id}/review`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision }),
+        body: JSON.stringify(decision === 'rejected' ? { decision, note: note ?? '' } : { decision }),
       });
       if (res.status === 409) {
         setItems((prev) => prev.filter((x) => x.id !== current.id));
@@ -144,7 +158,7 @@ export function PhotoSwipeReview() {
     const moved = dxRef.current;
     startX.current = null;
     if (moved > 160) void decide('approved');
-    else if (moved < -160) void decide('rejected');
+    else if (moved < -160) askReject();
     else {
       dxRef.current = 0;
       setDx(0);
@@ -275,7 +289,7 @@ export function PhotoSwipeReview() {
         <button
           type="button"
           disabled={busy}
-          onClick={() => void decide('rejected')}
+          onClick={() => askReject()}
           className="min-h-14 flex-1 rounded-full bg-red-500 text-base font-bold text-white disabled:opacity-50"
         >
           {t.photoReview.reject}
@@ -290,6 +304,49 @@ export function PhotoSwipeReview() {
         </button>
       </div>
       <p className="text-center text-xs text-app-muted">{t.photoReview.swipeHint}</p>
+
+      <AppModal
+        open={rejectOpen}
+        onClose={() => {
+          if (busy) return;
+          void decide('rejected', '');
+        }}
+        closeOnBackdrop={false}
+        aria-label={t.photoReview.rejectReasonTitle}
+        overlayClassName="fixed inset-0 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 overscroll-none"
+        panelClassName="w-full sm:max-w-md max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl dark:bg-ios-dark-elevated"
+      >
+        <div className="space-y-4 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-app-primary">{t.photoReview.rejectReasonTitle}</h2>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void decide('rejected', '')}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-app-muted disabled:opacity-50"
+              aria-label={t.common.close}
+            >
+              ×
+            </button>
+          </div>
+          <textarea
+            className="min-h-28 w-full rounded-2xl border border-gray-200 bg-white p-4 text-base dark:border-ios-dark-separator dark:bg-ios-dark-fill"
+            value={rejectReason}
+            maxLength={PHOTO_REJECT_NOTE_MAX}
+            placeholder={t.photoReview.rejectReasonPh}
+            onChange={(e) => setRejectReason(e.target.value)}
+            autoFocus
+          />
+          <button
+            type="button"
+            disabled={busy}
+            className="min-h-12 w-full rounded-2xl bg-red-500 text-base font-bold text-white disabled:opacity-50"
+            onClick={() => void decide('rejected', rejectReason)}
+          >
+            {t.photoReview.reject}
+          </button>
+        </div>
+      </AppModal>
     </div>
   );
 }

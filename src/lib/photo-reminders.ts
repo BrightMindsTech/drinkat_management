@@ -11,8 +11,8 @@ import { formatAppTime } from '@/lib/format-datetime';
 
 export { latestPhotoReminderAt, shouldSendPhotoReminderAtClock as shouldSendActivePhotoReminder };
 
-/** Keep the OS banner overnight until the next morning 8am slot. */
-export const PHOTO_REMINDER_PUSH_TTL_SEC = 16 * 60 * 60 - 10 * 60;
+/** Keep the OS banner through the longest gap (3pm → next 8am). */
+export const PHOTO_REMINDER_PUSH_TTL_SEC = 18 * 60 * 60 - 10 * 60;
 /** Only currently open windows — never scan thousands of historical overdue rows. */
 export const PHOTO_REMINDER_OPEN_TAKE = 800;
 

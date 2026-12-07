@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { formatAppDateTime } from '@/lib/format-datetime';
 import { OpenUploadPhoto } from '@/components/UploadPhotoViewer';
+import { photoRejectReasonForDisplay } from '@/lib/photo-reject-reason';
 
 type ArchiveItem = {
   id: string;
@@ -14,6 +15,7 @@ type ArchiveItem = {
   branch: { name: string };
   type: { titleEn: string; titleAr: string } | null;
   task: { slotKey: string; periodKey: string } | null;
+  qcNote?: string | null;
 };
 
 export function PhotoArchivePanel() {
@@ -63,6 +65,7 @@ export function PhotoArchivePanel() {
       <ul className="space-y-3">
         {(items ?? []).map((item) => {
           const title = locale === 'ar' ? item.type?.titleAr || item.type?.titleEn : item.type?.titleEn;
+          const rejectReason = photoRejectReasonForDisplay(item.status, item.qcNote, t.photoReview.rejectNoReason);
           return (
             <li
               key={item.id}
@@ -83,6 +86,9 @@ export function PhotoArchivePanel() {
                 {item.uploadPaths.map((src) => (
                   <li key={src}>
                     <OpenUploadPhoto src={src} gallery={item.uploadPaths} className="h-28 w-full rounded-xl object-cover" />
+                    {rejectReason ? (
+                      <p className="mt-1 text-[11px] leading-snug text-red-700 dark:text-red-300">{rejectReason}</p>
+                    ) : null}
                   </li>
                 ))}
               </ul>

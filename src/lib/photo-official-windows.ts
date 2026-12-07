@@ -54,6 +54,13 @@ export const PHOTO_SATURDAY_ONLY_CODES = [
   'preparation_refrigerator',
 ] as const;
 
+/** Catalog rows that must stay off the live program. Cron must not re-activate them. */
+export const RETIRED_PHOTO_CODES = ['espresso_temperature'] as const;
+
+export function isRetiredPhotoCode(typeCode: string | null | undefined): boolean {
+  return (RETIRED_PHOTO_CODES as readonly string[]).includes(typeCode ?? '');
+}
+
 /** Owner 2026-11-22 kitchen station list. Grill temperature is a per-shift measurement. */
 export const PHOTO_KITCHEN_STATION_CODES = [
   'grill_temperature_check',
@@ -88,7 +95,6 @@ const PHOTO_BOARD_MACHINE_CODES = [
   'espresso_machine_cleaning',
   'espresso_shot_weight',
   'portafilter_coffee_dose',
-  'espresso_temperature',
   'water_quality_tds',
 ] as const;
 

@@ -5,6 +5,7 @@ import {
   PHOTO_PROGRAM_STAMP,
   PHOTO_SATURDAY_DAYS_JSON,
   PHOTO_SATURDAY_WEEKDAY,
+  RETIRED_PHOTO_CODES,
   isCloudKitchenBranchName,
   isSaturdayOnlyPhotoCode,
   photoScheduleDaysJson,
@@ -41,10 +42,37 @@ export function photoSchedulesMatchOfficial(
 /** Approved (non-provisional) catalog types become the live photo program. */
 export async function approvedPhotoTypes(prisma: PrismaClient) {
   return prisma.photoCheckType.findMany({
-    where: { provisional: false },
+    where: { provisional: false, code: { notIn: [...RETIRED_PHOTO_CODES] } },
     select: { id: true, code: true },
     orderBy: { sortOrder: 'asc' },
   });
+}
+
+/** Keep retired catalog rows off schedules, assignments, and open tasks. Past submissions stay. */
+export async function retireRetiredPhotoTypes(prisma: PrismaClient): Promise<{ types: number; cancelled: number }> {
+  const retired = await prisma.photoCheckType.findMany({
+    where: { code: { in: [...RETIRED_PHOTO_CODES] } },
+    select: { id: true },
+  });
+  if (!retired.length) return { types: 0, cancelled: 0 };
+  const ids = retired.map((t) => t.id);
+  await prisma.photoCheckType.updateMany({
+    where: { id: { in: ids } },
+    data: { active: false, provisional: true },
+  });
+  await prisma.photoCheckSchedule.updateMany({
+    where: { typeId: { in: ids } },
+    data: { active: false },
+  });
+  const cancelled = await prisma.photoCheckTask.updateMany({
+    where: {
+      typeId: { in: ids },
+      status: { in: ['scheduled', 'due', 'in_progress', 'overdue'] },
+    },
+    data: { status: 'cancelled', excusedReason: 'retired_photo_type' },
+  });
+  await prisma.photoCheckEmployeeType.deleteMany({ where: { typeId: { in: ids } } });
+  return { types: ids.length, cancelled: cancelled.count };
 }
 
 /**
@@ -58,6 +86,7 @@ export async function ensureOfficialPhotoProgram(
   opts: { enableStaff?: boolean } = {}
 ): Promise<{ types: number; schedules: number; enabled: number; assigned: number }> {
   const enableStaff = opts.enableStaff === true;
+  await retireRetiredPhotoTypes(prisma);
   const types = await approvedPhotoTypes(prisma);
   if (types.length) {
     await prisma.photoCheckType.updateMany({

@@ -1241,7 +1241,8 @@ export const en = {
     sectionBranch: 'Branch',
     sectionMachines: 'Machines',
     reminderTitle: 'Photo check still needed',
-    reminderBody: 'Take your QC photo now. Reminders are 8am, 12pm and 4pm Jordan time (Airport and Cloud Kitchen also 8pm and midnight).',
+    reminderBody:
+      'Take your QC photo now. East and Hashmiyeh: 8am and 3pm. Luminous and Cloud Kitchen: 8am, 6pm and 1am Jordan time.',
     completed: 'Completed',
     dueNow: 'Due now',
     upcoming: 'Upcoming',
@@ -1281,6 +1282,9 @@ export const en = {
     swipeHint: 'Swipe right to approve, left to reject — or use the buttons. Use the dots to see every photo in this send.',
     photoIndex: 'Photo {n} of {total}',
     aiAdvice: 'AI suggestion (QC decides)',
+    rejectReasonTitle: 'Reason?',
+    rejectReasonPh: 'Optional — why this photo was rejected',
+    rejectNoReason: 'no reason provided',
   },
   status: {
     pending: 'pending',

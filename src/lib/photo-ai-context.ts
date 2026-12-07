@@ -23,7 +23,6 @@ const TYPE_KEYWORDS: Record<string, string[]> = {
   table_cleaning: ['clean'],
   espresso_shot_weight: ['equipment'],
   portafilter_coffee_dose: ['equipment'],
-  espresso_temperature: ['thermometer'],
   water_quality_tds: ['water'],
   fryer_cleanliness: ['clean', 'equipment', 'food-contact'],
   preparation_refrigerator: ['refrigerat', 'cold', 'clean'],

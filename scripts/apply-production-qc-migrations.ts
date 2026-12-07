@@ -23,6 +23,7 @@ type SchemaCtx = {
   photoTypeCols: Set<string>;
   photoCodes: Set<string>;
   sopCols: Set<string>;
+  espressoTemperatureRetired: boolean;
 };
 
 const STEPS: Step[] = [
@@ -43,6 +44,11 @@ const STEPS: Step[] = [
     file: 'prisma/migrations/0028_kitchen_station_photos.sql',
     alreadyApplied: (c) =>
       c.photoCodes.has('grill_temperature_check') && c.photoCodes.has('holding_cabinet_cleanliness'),
+  },
+  {
+    id: '0029',
+    file: 'prisma/migrations/0029_retire_espresso_temperature.sql',
+    alreadyApplied: (c) => c.espressoTemperatureRetired,
   },
 ];
 
@@ -150,7 +156,13 @@ function loadSchema(): SchemaCtx {
       ? d1Query(`SELECT code FROM PhotoCheckType`).map((r) => String(r.code))
       : []
   );
-  return { tables, userCols, photoTypeCols, photoCodes, sopCols };
+  const espresso = tables.has('PhotoCheckType')
+    ? d1Query(`SELECT active, provisional FROM PhotoCheckType WHERE code = 'espresso_temperature'`)[0]
+    : undefined;
+  const espressoTemperatureRetired = espresso
+    ? Number(espresso.active) === 0 && Number(espresso.provisional) === 1
+    : true;
+  return { tables, userCols, photoTypeCols, photoCodes, sopCols, espressoTemperatureRetired };
 }
 
 function counts() {
@@ -217,6 +229,13 @@ function main() {
     `SELECT code, titleAr, provisional FROM PhotoCheckType WHERE code IN ('grill_temperature_check','holding_cabinet_cleanliness','ventilation_extractor_cleaning')`
   );
   console.log(JSON.stringify({ kitchenStationPhotos: kitchenTypes }));
+  const espressoTemp = d1Query(
+    `SELECT code, active, provisional FROM PhotoCheckType WHERE code = 'espresso_temperature'`
+  )[0];
+  console.log(JSON.stringify({ espresso_temperature: espressoTemp }));
+  if (espressoTemp && (Number(espressoTemp.active) !== 0 || Number(espressoTemp.provisional) !== 1)) {
+    throw new Error('REFUSED: espresso_temperature is still live after 0029');
+  }
   const max360 = d1Query(
     `SELECT minPhotos, maxPhotos FROM PhotoCheckType WHERE code = 'branch_cleanliness_360'`
   )[0];

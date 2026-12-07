@@ -140,6 +140,7 @@ async function assertPurgeEmpty() {
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 assert(fs.existsSync(path.join(root, 'src/app/dashboard/photo-archive/page.tsx')));
 assert(fs.existsSync(path.join(root, 'src/components/photo-check/PhotoArchivePanel.tsx')));
+assert.match(fs.readFileSync(path.join(root, 'src/components/photo-check/PhotoArchivePanel.tsx'), 'utf8'), /rejectReason/);
 assert.match(fs.readFileSync(path.join(root, 'src/lib/permissions.ts'), 'utf8'), /photo-checks\/archive/);
 assert.match(fs.readFileSync(path.join(root, 'src/lib/dashboard-nav-config.ts'), 'utf8'), /photo-archive/);
 const managerNavBlock = (fs.readFileSync(path.join(root, 'src/lib/dashboard-nav-config.ts'), 'utf8').split("if (r === 'manager')")[1] ?? '').split("if (r === 'marketing')")[0];
