@@ -77,7 +77,7 @@
     "verify:qc-scoring": "tsx scripts/test-qc-scoring.ts",
     "verify:middleware": "node scripts/verify-middleware-coverage.mjs",
     "verify:phase1": "tsx scripts/test-phase1-permissions.ts && tsx scripts/test-phase1-nav.ts && tsx scripts/test-form-engine.ts && tsx scripts/test-acceptance-gates.ts && tsx scripts/test-phase1-polish.ts",
-    "verify:qc-ops": "tsx scripts/test-qc-ops.ts",
+    "verify:qc-ops": "tsx scripts/test-qc-ops.ts && tsx scripts/test-qc-branch-month.ts",
     "verify:hardening": "tsx scripts/test-prod-hardening.ts",
     "verify:fda-sop": "tsx scripts/test-fda-sop.ts",
     "verify:drinkat-manual": "tsx scripts/test-drinkat-manual.ts",

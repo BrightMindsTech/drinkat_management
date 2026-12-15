@@ -15,6 +15,12 @@ assert(hrefs('staff').includes('/dashboard/photo'));
 assert(hrefs('staff')[0] === '/dashboard/photo' || hrefs('staff').includes('/dashboard/photo'));
 assert.equal(getDashboardNavItems('staff')[0]?.href, '/dashboard/photo');
 assert.equal(getDashboardNavItems('assistant_manager')[0]?.href, '/dashboard/photo');
+assert(hrefs('staff').includes('/dashboard/branch-score'));
+assert(hrefs('assistant_manager').includes('/dashboard/branch-score'));
+assert(hrefs('manager').includes('/dashboard/branch-score'));
+assert(hrefs('qc').includes('/dashboard/branch-score'));
+assert(hrefs('owner').includes('/dashboard/branch-score'));
+assert(hrefs('marketing').includes('/dashboard/branch-score'));
 assert.equal(staffLandsOnPhotoChecks('staff'), true);
 assert.equal(staffLandsOnPhotoChecks('assistant_manager'), true);
 assert.equal(staffLandsOnPhotoChecks('staff', { hrKpiReviewer: true }), false);
@@ -63,6 +69,7 @@ assert.deepEqual(qcHomeHrefs, [
   '/dashboard/photo',
   '/dashboard/photo-review',
   '/dashboard/photo-archive',
+  '/dashboard/branch-score',
   '/dashboard/kpi',
   '/dashboard/qc-reports',
   '/dashboard/broadcast',
@@ -71,7 +78,7 @@ assert.deepEqual(qcHomeHrefs, [
 assert(!qcHomeHrefs.includes('/dashboard/hr-notes'));
 assert.deepEqual(
   getDashboardHomeTiles({ role: 'staff' }).map((t) => t.href),
-  ['/dashboard/photo', '/dashboard/kpi', '/dashboard/broadcast', '/dashboard/support']
+  ['/dashboard/photo', '/dashboard/branch-score', '/dashboard/kpi', '/dashboard/broadcast', '/dashboard/support']
 );
 assert.deepEqual(
   getDashboardHomeTiles({ role: 'staff', hrKpiReviewer: true }).map((t) => t.href),
@@ -80,6 +87,7 @@ assert.deepEqual(
     '/dashboard/hr-notes',
     '/dashboard/hr',
     '/dashboard/photo-archive',
+    '/dashboard/branch-score',
     '/dashboard/kpi',
     '/dashboard/broadcast',
     '/dashboard/support',
@@ -89,6 +97,7 @@ assert.deepEqual(
   getDashboardHomeTiles({ role: 'manager' }).map((t) => t.href),
   [
     '/dashboard/photo',
+    '/dashboard/branch-score',
     '/dashboard/kpi',
     '/dashboard/qc-reports',
     '/dashboard/support',
@@ -100,6 +109,7 @@ assert.deepEqual(
     '/dashboard/photo-review',
     '/dashboard/photo-archive',
     '/dashboard/qc-reports',
+    '/dashboard/branch-score',
     '/dashboard/kpi',
     '/dashboard/support',
   ]

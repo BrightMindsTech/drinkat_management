@@ -118,6 +118,7 @@ function iconForItem(item: DashboardNavItem) {
   const { href } = item;
   if (href === base) return IconHome;
   if (href.includes('/broadcast')) return IconMegaphone;
+  if (href.includes('/branch-score')) return IconChart;
   if (href.includes('/photo-archive')) return IconArchive;
   if (href.includes('/hr')) return IconUsers;
   if (href.includes('/qc')) return IconClipboardCheck;

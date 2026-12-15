@@ -105,6 +105,8 @@ function HomeTileIcon({ labelKey }: { labelKey: HomeTileLabelKey }) {
       return <IconClipboardCheck className={className} />;
     case 'homeMyKpi':
       return <IconChart className={className} />;
+    case 'homeBranchScore':
+      return <IconChart className={className} />;
     case 'homeBroadcast':
       return <IconMegaphone className={className} />;
     case 'homeSupport':

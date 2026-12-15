@@ -347,6 +347,7 @@ export const API_ROUTE_POLICIES: Record<string, RouteAccess> = {
   'photo-ops/schedules': 'session',
   'qc-reports': 'session',
   'qc-reports/templates': 'session',
+  'qc-reports/branch-scores': 'session',
   notes: 'session',
   'hr-notes': 'session',
   'trusted-device': 'session',
