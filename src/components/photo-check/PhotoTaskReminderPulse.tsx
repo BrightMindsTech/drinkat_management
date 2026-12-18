@@ -56,10 +56,11 @@ export function PhotoTaskReminderPulse() {
         if (!res.ok) return;
         const json = (await res.json()) as {
           required?: boolean;
+          submitReminders?: boolean;
           items?: PhotoTaskRow[];
           branchName?: string;
         };
-        if (!json.required || !Array.isArray(json.items)) return;
+        if (!json.required || json.submitReminders !== true || !Array.isArray(json.items)) return;
         const open = openUnfinished(json.items);
         if (!open.length) {
           lastSlotKey.current = '';

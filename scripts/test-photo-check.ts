@@ -41,6 +41,7 @@ import {
   PHOTO_REMINDER_LATE_SLOTS,
   isLatePhotoReminderBranch,
   latestDuePhotoReminderSlot,
+  photoReminderSlotInWindow,
   photoReminderSlotsForBranch,
 } from '../src/lib/photo-reminder-clock';
 import { hashTrustedDeviceToken, trustedDeviceExpired } from '../src/lib/trusted-device';
@@ -112,7 +113,7 @@ import {
   inspectionItemIds,
   parseQcFormTemplate,
 } from '../src/lib/qc-form-templates';
-import { employeeEligibleForDefaultPhotoOps } from '../src/lib/photo-eligibility';
+import { employeeEligibleForDefaultPhotoOps, receivesPhotoSubmitReminders } from '../src/lib/photo-eligibility';
 import {
   PHOTO_REJECT_NO_REASON,
   photoRejectReasonForDisplay,
@@ -407,6 +408,12 @@ assert.match(fs.readFileSync(path.join(root, 'src/locales/ar.ts'), 'utf8'), /win
   assert.equal(shouldSendActivePhotoReminder(sixPm, oneAm, 'Airport Street Branch'), true);
   assert.equal(shouldSendActivePhotoReminder(threePm, oneAm, 'HU Branch'), false);
   assert.equal(shouldSendActivePhotoReminder(sixPm, oneAm, 'Cloud Kitchen Branch'), true);
+  const twoPm = photoInstantInZone('2026-11-19', '14:00');
+  assert.equal(photoReminderSlotInWindow(twoPm, 'MEU Branch'), null);
+  assert.equal(shouldSendActivePhotoReminder(null, twoPm, 'MEU Branch'), false);
+  assert.equal(shouldSendActivePhotoReminder(null, twoPm, 'Airport Street Branch'), false);
+  assert.equal(shouldSendActivePhotoReminder(null, new Date(eight.getTime() + 9 * 60_000), 'MEU Branch'), true);
+  assert.equal(shouldSendActivePhotoReminder(null, new Date(eight.getTime() + 10 * 60_000), 'MEU Branch'), false);
 }
 assert.equal(PHOTO_REMINDER_PUSH_TTL_SEC, 18 * 60 * 60 - 10 * 60);
 assert.equal(latestPhotoReminderAt([null, new Date('2026-10-13T10:00:00Z'), new Date('2026-10-13T10:20:00Z')])?.toISOString(), '2026-10-13T10:20:00.000Z');
@@ -565,6 +572,20 @@ assert.equal(
   employeeEligibleForDefaultPhotoOps({ status: 'active', role: 'staff', employmentType: 'full_time' }),
   true
 );
+assert.equal(
+  employeeEligibleForDefaultPhotoOps({ status: 'active', role: 'qc', employmentType: 'full_time' }),
+  false
+);
+assert.equal(receivesPhotoSubmitReminders({ employeeRole: 'staff', userRole: 'staff' }), true);
+assert.equal(receivesPhotoSubmitReminders({ employeeRole: 'manager', userRole: 'manager' }), true);
+assert.equal(receivesPhotoSubmitReminders({ employeeRole: 'assistant_manager', userRole: 'assistant_manager' }), true);
+assert.equal(receivesPhotoSubmitReminders({ employeeRole: 'staff', userRole: 'owner' }), false);
+assert.equal(receivesPhotoSubmitReminders({ employeeRole: 'staff', userRole: 'qc' }), false);
+assert.equal(receivesPhotoSubmitReminders({ employeeRole: 'qc', userRole: 'qc' }), false);
+assert.equal(receivesPhotoSubmitReminders({ employeeRole: 'owner', userRole: 'owner' }), false);
+assert.match(fs.readFileSync(path.join(root, 'src/lib/photo-reminders.ts'), 'utf8'), /receivesPhotoSubmitReminders/);
+assert.match(fs.readFileSync(path.join(root, 'src/app/api/photo-checks/tasks/route.ts'), 'utf8'), /submitReminders/);
+assert.match(fs.readFileSync(path.join(root, 'src/components/photo-check/PhotoTaskReminderPulse.tsx'), 'utf8'), /submitReminders !== true/);
 assert.equal(
   employeeEligibleForDefaultPhotoOps({ status: 'active', role: 'manager', employmentType: 'part_time' }),
   false

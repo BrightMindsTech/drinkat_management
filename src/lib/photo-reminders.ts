@@ -6,6 +6,7 @@ import {
   latestPhotoReminderAt,
   shouldSendPhotoReminderAtClock,
 } from '@/lib/photo-reminder-clock';
+import { receivesPhotoSubmitReminders } from '@/lib/photo-eligibility';
 import { isPhotoWindowOpenNow } from '@/lib/photo-time';
 import { formatAppTime } from '@/lib/format-datetime';
 
@@ -77,7 +78,15 @@ export async function sendPhotoCheckRemindersIfDue(prisma: PrismaClient, now = n
       dueAt: { gte: now },
     },
     include: {
-      assignee: { select: { userId: true, name: true, branch: { select: { name: true } } } },
+      assignee: {
+        select: {
+          userId: true,
+          role: true,
+          name: true,
+          user: { select: { role: true } },
+          branch: { select: { name: true } },
+        },
+      },
       type: { select: { titleEn: true, titleAr: true } },
     },
     orderBy: { dueAt: 'asc' },
@@ -133,7 +142,11 @@ export async function sendPhotoCheckRemindersIfDue(prisma: PrismaClient, now = n
     }
     const stillAssigned =
       photoOn.has(task.assigneeEmployeeId) && assigned.has(`${task.assigneeEmployeeId}:${task.typeId}`);
-    if (!stillAssigned || !task.assignee.userId) {
+    const submits = receivesPhotoSubmitReminders({
+      employeeRole: task.assignee.role,
+      userRole: task.assignee.user?.role,
+    });
+    if (!stillAssigned || !task.assignee.userId || !submits) {
       skipped += 1;
       continue;
     }

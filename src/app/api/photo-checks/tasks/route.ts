@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { requireSession } from '@/lib/session';
 import { withApiErrors } from '@/lib/api-route-error';
-import { employeePhotoRequired } from '@/lib/photo-eligibility';
+import { employeePhotoRequired, receivesPhotoSubmitReminders } from '@/lib/photo-eligibility';
 import { generatePhotoTasksForEmployee } from '@/lib/photo-generate';
 import { assignApprovedPhotoTypes } from '@/lib/photo-ops-program';
 import { photoDaysOfWeekForBranch } from '@/lib/photo-official-windows';
@@ -253,6 +253,10 @@ export const GET = withApiErrors(async function GET(req: Request) {
 
   return Response.json({
     required: true,
+    submitReminders: receivesPhotoSubmitReminders({
+      employeeRole: emp.role,
+      userRole: session.user.role,
+    }),
     periodKey,
     now: now.toISOString(),
     branchName: emp.branch.name,

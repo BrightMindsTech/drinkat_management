@@ -1,7 +1,23 @@
 import type { PrismaClient } from '@prisma/client';
 import { normalizeUserRole } from '@/lib/permissions';
 
-const PHOTO_OPS_ROLES = new Set(['staff', 'assistant_manager', 'manager', 'qc']);
+const PHOTO_OPS_ROLES = new Set(['staff', 'assistant_manager', 'manager']);
+
+/** Login or employee role that reviews photos instead of submitting them. */
+const PHOTO_REMINDER_EXCLUDED_ROLES = new Set(['owner', 'qc']);
+
+/** Push and in-app “take your photos” reminders. Reviewers and the owner stay out. */
+export function receivesPhotoSubmitReminders(input: {
+  employeeRole?: string | null;
+  userRole?: string | null;
+}): boolean {
+  const employeeRole = normalizeUserRole(input.employeeRole);
+  const userRole = input.userRole ? normalizeUserRole(input.userRole) : '';
+  if (PHOTO_REMINDER_EXCLUDED_ROLES.has(employeeRole) || PHOTO_REMINDER_EXCLUDED_ROLES.has(userRole)) {
+    return false;
+  }
+  return PHOTO_OPS_ROLES.has(employeeRole);
+}
 
 /** Full-time branch staff, including managers. Part-time stays off unless turned on by hand. */
 export function employeeEligibleForDefaultPhotoOps(emp: {
